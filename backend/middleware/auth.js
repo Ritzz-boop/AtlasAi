@@ -1,32 +1,46 @@
-import { clerkMiddleware, getAuth, requireAuth } from '@clerk/express'
+import jwt from 'jsonwebtoken'
 import User from '../models/User.js'
 
-export { clerkMiddleware, requireAuth, getAuth }
+const getTokenFromHeader = (req) => {
+  const auth = req.headers.authorization
+  if (auth?.startsWith('Bearer ')) return auth.split(' ')[1]
+  return null
+}
 
-export const ensureUser = async (req, res, next) => {
+export const protect = async (req, res, next) => {
   try {
-    const { userId } = getAuth(req)
-    if (!userId) {
-      return res.status(401).json({ success: false, message: 'Unauthorized' })
+    const token = getTokenFromHeader(req)
+    if (!token) {
+      return res.status(401).json({ success: false, message: 'Not authorized' })
     }
 
-    let user = await User.findOne({ clerkId: userId })
+    const decoded = jwt.verify(token, process.env.JWT_SECRET)
+    const user = await User.findById(decoded.id).select('-password')
     if (!user) {
-      user = await User.create({
-        clerkId: userId,
-        email: req.auth?.sessionClaims?.email || '',
-        name: [req.auth?.sessionClaims?.first_name, req.auth?.sessionClaims?.last_name]
-          .filter(Boolean)
-          .join(' ') || 'Traveler',
-        username: req.auth?.sessionClaims?.username || '',
-        avatar: req.auth?.sessionClaims?.image_url || '',
-      })
+      return res.status(401).json({ success: false, message: 'User not found' })
     }
 
-    req.clerkId = userId
+    req.userId = user._id.toString()
     req.dbUser = user
     next()
-  } catch (error) {
-    next(error)
+  } catch {
+    return res.status(401).json({ success: false, message: 'Invalid or expired token' })
   }
+}
+
+export const optionalAuth = async (req, res, next) => {
+  try {
+    const token = getTokenFromHeader(req)
+    if (!token) return next()
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET)
+    const user = await User.findById(decoded.id).select('-password')
+    if (user) {
+      req.userId = user._id.toString()
+      req.dbUser = user
+    }
+  } catch {
+    // ignore invalid token for public routes
+  }
+  next()
 }

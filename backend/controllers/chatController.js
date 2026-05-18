@@ -1,4 +1,4 @@
-import axios from 'axios'
+import Groq from 'groq-sdk'
 import ChatHistory from '../models/ChatHistory.js'
 
 const SYSTEM_PROMPT = `You are TravelJournal AI, a friendly and knowledgeable travel assistant.
@@ -11,12 +11,14 @@ export const chat = async (req, res) => {
     return res.status(400).json({ success: false, message: 'message is required' })
   }
 
-  const apiKey = process.env.OPENROUTER_API_KEY
+  const apiKey = process.env.GROQ_API_KEY
   if (!apiKey) {
-    return res.status(500).json({ success: false, message: 'OPENROUTER_API_KEY is not configured' })
+    return res.status(500).json({ success: false, message: 'GROQ_API_KEY is not configured' })
   }
 
-  const recentHistory = await ChatHistory.find({ clerkId: req.clerkId })
+  const groq = new Groq({ apiKey })
+
+  const recentHistory = await ChatHistory.find({ userId: req.userId })
     .sort({ createdAt: -1 })
     .limit(8)
     .lean()
@@ -31,27 +33,18 @@ export const chat = async (req, res) => {
     { role: 'user', content: message.trim() },
   ]
 
-  const { data } = await axios.post(
-    'https://openrouter.ai/api/v1/chat/completions',
-    {
-      model: 'meta-llama/llama-3.1-8b-instruct:free',
-      messages,
-    },
-    {
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': process.env.FRONTEND_URL || 'http://localhost:5173',
-        'X-Title': 'TravelJournal',
-      },
-    }
-  )
+  const completion = await groq.chat.completions.create({
+    model: 'llama-3.1-8b-instant',
+    messages,
+    temperature: 0.7,
+    max_tokens: 1024,
+  })
 
-  const reply = data.choices?.[0]?.message?.content || 'Sorry, I could not generate a response.'
+  const reply = completion.choices?.[0]?.message?.content || 'Sorry, I could not generate a response.'
 
   await Promise.all([
-    ChatHistory.create({ clerkId: req.clerkId, role: 'user', content: message.trim() }),
-    ChatHistory.create({ clerkId: req.clerkId, role: 'assistant', content: reply }),
+    ChatHistory.create({ userId: req.userId, role: 'user', content: message.trim() }),
+    ChatHistory.create({ userId: req.userId, role: 'assistant', content: reply }),
   ])
 
   res.json({ success: true, reply })

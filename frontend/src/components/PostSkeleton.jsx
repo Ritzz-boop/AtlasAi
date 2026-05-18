@@ -1,18 +1,24 @@
 export default function PostSkeleton() {
   return (
-    <div className="masonry-item animate-pulse">
-      <div className="rounded-3xl glass border border-gray-200/70 dark:border-white/8 overflow-hidden">
-        <div className="h-52 bg-gray-200 dark:bg-white/10" />
+    <div className="masonry-item">
+      <div className="card overflow-hidden">
+        <div className="skeleton aspect-[4/3] w-full" />
         <div className="p-4 space-y-3">
-          <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-full bg-gray-200 dark:bg-white/10" />
-            <div className="h-3 bg-gray-200 dark:bg-white/10 rounded w-24" />
+          <div className="flex items-center gap-2.5">
+            <div className="skeleton w-7 h-7 rounded-full" />
+            <div className="space-y-1.5 flex-1">
+              <div className="skeleton h-3 w-24 rounded" />
+              <div className="skeleton h-2.5 w-16 rounded" />
+            </div>
           </div>
-          <div className="h-3 bg-gray-200 dark:bg-white/10 rounded w-full" />
-          <div className="h-3 bg-gray-200 dark:bg-white/10 rounded w-3/4" />
-          <div className="flex gap-2">
-            <div className="h-5 w-14 bg-gray-200 dark:bg-white/10 rounded-full" />
-            <div className="h-5 w-14 bg-gray-200 dark:bg-white/10 rounded-full" />
+          <div className="space-y-1.5">
+            <div className="skeleton h-3 w-full rounded" />
+            <div className="skeleton h-3 w-4/5 rounded" />
+          </div>
+          <div className="divider" />
+          <div className="flex gap-4">
+            <div className="skeleton h-3 w-10 rounded" />
+            <div className="skeleton h-3 w-10 rounded" />
           </div>
         </div>
       </div>

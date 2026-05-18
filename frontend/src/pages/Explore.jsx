@@ -34,91 +34,109 @@ export default function Explore() {
   return (
     <PageTransition>
       <div className="max-w-5xl mx-auto">
+
+        {/* Header */}
         <div className="mb-8">
           <p className="section-label">Discover</p>
-          <h1 className="font-display text-3xl font-semibold text-gray-900 dark:text-white mb-2">
-            Explore the World
+          <h1 className="text-3xl font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight mb-1">
+            Explore the world
           </h1>
-          <p className="text-gray-500 dark:text-gray-400 text-sm">
-            Search real-time place data powered by Google Serper
+          <p className="text-sm text-neutral-500 dark:text-neutral-400">
+            Real-time place search powered by Google Serper
           </p>
         </div>
 
-        <form onSubmit={handleSearch} className="relative mb-8">
-          <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search a destination — e.g. Bali beaches, Tokyo ramen..."
-            className="input-field pl-12 text-sm pr-28"
-          />
+        {/* Search */}
+        <form onSubmit={handleSearch} className="flex gap-3 mb-8">
+          <div className="relative flex-1">
+            <Search size={15} strokeWidth={2} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search a destination — e.g. Bali beaches, Tokyo ramen…"
+              className="input-field pl-10"
+            />
+          </div>
           <button
             type="submit"
             disabled={loading || !query.trim()}
-            className="absolute right-3 top-1/2 -translate-y-1/2 btn-primary text-xs px-4 py-2 disabled:opacity-50"
+            className="btn-primary px-6 flex-shrink-0"
           >
-            {loading ? <Loader2 size={14} className="animate-spin" /> : 'Search'}
+            {loading ? <Loader2 size={15} className="animate-spin" /> : 'Search'}
           </button>
         </form>
 
+        {/* Error */}
         {error && (
-          <div className="flex items-center gap-2 p-4 mb-6 rounded-2xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 text-sm">
-            <AlertCircle size={16} />
+          <div className="flex items-center gap-2 p-4 mb-6 rounded-xl bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 text-sm border border-red-100 dark:border-red-500/20">
+            <AlertCircle size={14} />
             {error}
           </div>
         )}
 
+        {/* Loading */}
         {loading && (
-          <div className="flex flex-col items-center justify-center py-20">
-            <Loader2 size={32} className="text-teal-500 animate-spin mb-4" />
-            <p className="text-gray-400 text-sm">Finding places for &quot;{submittedQuery}&quot;...</p>
+          <div className="flex flex-col items-center justify-center py-24">
+            <Loader2 size={28} className="text-brand-500 animate-spin mb-3" />
+            <p className="text-sm text-neutral-400">Finding places for "{submittedQuery}"…</p>
           </div>
         )}
 
+        {/* Results */}
         {!loading && places.length > 0 && (
           <>
-            <h2 className="font-display text-lg font-medium text-gray-900 dark:text-white mb-4">
-              Results for &quot;{submittedQuery}&quot;
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="flex items-center justify-between mb-5">
+              <h2 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
+                Results for "{submittedQuery}"
+              </h2>
+              <span className="text-xs text-neutral-400">{places.length} places</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {places.map((place, i) => (
                 <motion.a
                   key={`${place.name}-${i}`}
                   href={place.link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={{ opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.06 }}
-                  whileHover={{ y: -4 }}
-                  className="group glass border border-gray-200/70 dark:border-white/8 rounded-3xl overflow-hidden hover:shadow-xl transition-shadow"
+                  transition={{ delay: i * 0.05, duration: 0.3 }}
+                  className="card overflow-hidden group block"
                 >
-                  <div className="aspect-[4/3] overflow-hidden bg-gray-100 dark:bg-white/5">
+                  <div className="aspect-[4/3] overflow-hidden bg-neutral-100 dark:bg-neutral-800">
                     {place.image ? (
                       <img
                         src={place.image}
                         alt={place.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        loading="lazy"
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-4xl">🌍</div>
+                      <div className="w-full h-full flex items-center justify-center text-4xl text-neutral-300 dark:text-neutral-600">
+                        <MapPin size={32} />
+                      </div>
                     )}
                   </div>
                   <div className="p-4">
-                    <div className="flex items-start justify-between gap-2 mb-2">
-                      <h3 className="font-display font-semibold text-gray-900 dark:text-white">{place.name}</h3>
-                      <ExternalLink size={14} className="text-teal-500 flex-shrink-0 mt-1" />
+                    <div className="flex items-start justify-between gap-2 mb-1.5">
+                      <h3 className="font-semibold text-sm text-neutral-900 dark:text-neutral-100 leading-snug">
+                        {place.name}
+                      </h3>
+                      <ExternalLink size={13} className="text-neutral-400 flex-shrink-0 mt-0.5" />
                     </div>
-                    <p className="text-sm text-gray-500 dark:text-gray-400 line-clamp-2 mb-2">
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400 line-clamp-2 leading-relaxed">
                       {place.description}
                     </p>
-                    {place.rating && (
-                      <span className="text-xs font-mono text-amber-500">★ {place.rating}</span>
-                    )}
-                    {place.category && (
-                      <span className="ml-2 text-xs font-mono text-gray-400">{place.category}</span>
-                    )}
+                    <div className="flex items-center gap-3 mt-2.5">
+                      {place.rating && (
+                        <span className="text-xs font-medium text-amber-500">★ {place.rating}</span>
+                      )}
+                      {place.category && (
+                        <span className="tag-pill">{place.category}</span>
+                      )}
+                    </div>
                   </div>
                 </motion.a>
               ))}
@@ -126,18 +144,20 @@ export default function Explore() {
           </>
         )}
 
+        {/* Empty state after search */}
         {!loading && submittedQuery && places.length === 0 && !error && (
-          <div className="text-center py-20 glass rounded-3xl border border-gray-200/70 dark:border-white/8">
-            <p className="text-5xl mb-4">🔍</p>
-            <p className="font-display text-xl text-gray-700 dark:text-gray-300">No places found</p>
-            <p className="text-sm text-gray-400 mt-2">Try a different search term</p>
+          <div className="text-center py-20 border border-dashed border-neutral-200 dark:border-neutral-700 rounded-2xl">
+            <p className="text-2xl mb-3">🔍</p>
+            <p className="font-medium text-neutral-700 dark:text-neutral-300 mb-1">No places found</p>
+            <p className="text-sm text-neutral-400">Try a different search term</p>
           </div>
         )}
 
+        {/* Default state */}
         {!submittedQuery && !loading && (
-          <div className="text-center py-16 glass rounded-3xl border border-dashed border-gray-200 dark:border-white/10">
-            <MapPin size={40} className="mx-auto text-teal-400 mb-4" />
-            <p className="text-gray-500 dark:text-gray-400">Enter a destination to start exploring</p>
+          <div className="text-center py-20 border border-dashed border-neutral-200 dark:border-neutral-700 rounded-2xl">
+            <MapPin size={32} className="mx-auto text-neutral-300 dark:text-neutral-600 mb-3" />
+            <p className="font-medium text-neutral-600 dark:text-neutral-400">Enter a destination to start exploring</p>
           </div>
         )}
       </div>

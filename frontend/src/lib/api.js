@@ -7,18 +7,29 @@ export const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 })
 
-export const setAuthToken = (getToken) => {
-  api.interceptors.request.use(async (config) => {
-    try {
-      const token = await getToken()
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`
-      }
-    } catch {
-      // unauthenticated request
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('traveljournal_token')
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`
+  }
+  return config
+})
+
+api.interceptors.response.use(
+  (res) => res,
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem('traveljournal_token')
+      localStorage.removeItem('traveljournal_user')
     }
-    return config
-  })
+    return Promise.reject(error)
+  }
+)
+
+export const authApi = {
+  register: (data) => api.post('/api/auth/register', data),
+  login: (data) => api.post('/api/auth/login', data),
+  me: () => api.get('/api/auth/me'),
 }
 
 export const postsApi = {

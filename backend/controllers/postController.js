@@ -1,11 +1,10 @@
 import Post from '../models/Post.js'
 import SavedPost from '../models/SavedPost.js'
-import { getAuth } from '../middleware/auth.js'
 import { formatPostForClient } from '../utils/formatPost.js'
 
-const getSavedIds = async (clerkId) => {
-  if (!clerkId) return new Set()
-  const saved = await SavedPost.find({ clerkId }).select('post')
+const getSavedIds = async (userId) => {
+  if (!userId) return new Set()
+  const saved = await SavedPost.find({ userId }).select('post')
   return new Set(saved.map((s) => s.post.toString()))
 }
 
@@ -31,8 +30,7 @@ export const getPosts = async (req, res) => {
     Post.countDocuments(filter),
   ])
 
-  const { userId: clerkId } = getAuth(req)
-  const savedIds = await getSavedIds(clerkId)
+  const savedIds = await getSavedIds(req.userId)
 
   res.json({
     success: true,
@@ -65,7 +63,7 @@ export const createPost = async (req, res) => {
     image,
     category: category?.trim() || 'Adventure',
     tags: Array.isArray(tags) ? tags : [],
-    authorId: req.clerkId,
+    authorId: req.userId,
     authorName: req.dbUser?.name || 'Traveler',
     authorAvatar: req.dbUser?.avatar || '',
     weather: weather?.trim() || '',

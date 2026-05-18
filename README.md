@@ -6,7 +6,7 @@ A travel journaling app with React + Vite frontend and Node/Express + MongoDB ba
 
 ```
 traveljournal-app/
-├── frontend/     # React + Vite + Tailwind + Clerk
+├── frontend/     # React + Vite + Tailwind + JWT auth
 └── backend/      # Express + MongoDB + Mongoose
 ```
 
@@ -27,7 +27,8 @@ This installs root, frontend, and backend packages.
 ```
 PORT=5001
 MONGO_URI=mongodb+srv://...
-CLERK_SECRET_KEY=sk_test_...
+JWT_SECRET=your_super_secret_jwt_key
+JWT_EXPIRES_IN=7d
 SERPER_API_KEY=...
 OPENROUTER_API_KEY=...
 FRONTEND_URL=http://localhost:5173
@@ -36,7 +37,6 @@ FRONTEND_URL=http://localhost:5173
 **Frontend** — copy `frontend/.env.example` to `frontend/.env`:
 
 ```
-VITE_CLERK_PUBLISHABLE_KEY=pk_test_...
 VITE_API_BASE_URL=http://localhost:5001
 ```
 
@@ -59,6 +59,9 @@ npm run dev
 
 | Method | Route | Description |
 |--------|-------|-------------|
+| POST | `/api/auth/register` | Register (name, email, password) |
+| POST | `/api/auth/login` | Login → returns JWT |
+| GET | `/api/auth/me` | Current user (auth) |
 | GET | `/api/posts` | Paginated posts (`?page=1&limit=6&search=`) |
 | POST | `/api/posts` | Create post (auth) |
 | POST | `/api/users/save-post` | Save post (auth) |
@@ -69,7 +72,7 @@ npm run dev
 
 ## Features
 
-- Clerk authentication (sign up / sign in / protected routes)
+- JWT authentication (register / login / protected routes)
 - MongoDB posts with infinite scroll on Home
 - Create travel posts with images, tags, and categories
 - User-specific saved/bookmarked posts

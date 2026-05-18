@@ -1,11 +1,18 @@
 import { motion } from 'framer-motion'
-import { Heart, MessageCircle, Bookmark, MapPin, Clock, Share2, MoreHorizontal } from 'lucide-react'
+import { Heart, MessageCircle, Bookmark, MapPin, Share2 } from 'lucide-react'
 import { useState } from 'react'
-import { useAuth, SignInButton } from '@clerk/clerk-react'
+import { Link } from 'react-router-dom'
+import { useAuthStore } from '../store/useAuthStore'
 import { useSavedStore } from '../store/useSavedStore'
 
+function formatNum(n) {
+  if (!n && n !== 0) return '0'
+  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`
+  return String(n)
+}
+
 export default function TravelCard({ post, index = 0 }) {
-  const { isSignedIn } = useAuth()
+  const token = useAuthStore((s) => s.token)
   const toggleSave = useSavedStore((s) => s.toggleSave)
   const isSaved = useSavedStore((s) => s.isSaved(post.id))
   const [liked, setLiked] = useState(false)
@@ -18,130 +25,151 @@ export default function TravelCard({ post, index = 0 }) {
   }
 
   const handleSave = async () => {
-    if (!isSignedIn) return
+    if (!token) return
     setSaving(true)
-    try {
-      await toggleSave(post.id)
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  const budgetColor = {
-    $: 'text-emerald-500',
-    $$: 'text-teal-500',
-    $$$: 'text-cyan-500',
-    $$$$: 'text-amber-500',
+    try { await toggleSave(post.id) }
+    finally { setSaving(false) }
   }
 
   const caption = post.caption || post.description || ''
   const tags = post.tags || []
+  const saved = isSaved || post.isSaved
 
   return (
     <motion.article
-      initial={{ opacity: 0, y: 30 }}
+      initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: index * 0.08, ease: [0.25, 0.46, 0.45, 0.94] }}
+      transition={{ duration: 0.4, delay: index * 0.06, ease: [0.25, 0.46, 0.45, 0.94] }}
       className="masonry-item group"
     >
-      <div className="relative overflow-hidden rounded-3xl glass border border-gray-200/70 dark:border-white/8 shadow-md hover:shadow-2xl dark:shadow-black/30 transition-all duration-500 hover:-translate-y-1">
-        <div className="relative overflow-hidden">
-          <img
-            src={post.image}
-            alt={post.location}
-            className="w-full object-cover transition-transform duration-700 group-hover:scale-105"
-            style={{ minHeight: '200px' }}
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-          <div className="absolute top-3 left-3 right-3 flex items-start justify-between">
-            <div className="flex flex-wrap gap-1.5">
-              {post.weather && (
-                <span className="text-[10px] font-mono font-medium px-2.5 py-1 rounded-full bg-black/40 backdrop-blur-md text-white border border-white/20">
-                  {post.weather}
+      <div className="card overflow-hidden">
+        {/* Image */}
+        {post.image && (
+          <div className="relative overflow-hidden bg-neutral-100 dark:bg-neutral-800">
+            <img
+              src={post.image}
+              alt={post.location || 'Travel post'}
+              className="w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+              style={{ minHeight: '180px' }}
+              loading="lazy"
+            />
+            {/* Location badge on image */}
+            {post.location && (
+              <div className="absolute bottom-3 left-3">
+                <span className="flex items-center gap-1.5 text-[11px] font-medium text-white bg-black/50 backdrop-blur-md px-2.5 py-1.5 rounded-full">
+                  <MapPin size={10} strokeWidth={2.5} />
+                  {post.location}
                 </span>
+              </div>
+            )}
+            {/* Save button on image */}
+            <button
+              type="button"
+              onClick={token ? handleSave : undefined}
+              disabled={saving}
+              className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 dark:bg-neutral-900/90 backdrop-blur-md
+                         flex items-center justify-center shadow-sm
+                         opacity-0 group-hover:opacity-100 transition-all duration-200
+                         hover:scale-110 active:scale-95 disabled:opacity-50"
+            >
+              {token ? (
+                <Bookmark
+                  size={14}
+                  strokeWidth={2}
+                  className={saved ? 'fill-brand-500 text-brand-500' : 'text-neutral-600 dark:text-neutral-300'}
+                />
+              ) : (
+                <Link to="/sign-in">
+                  <Bookmark size={14} strokeWidth={2} className="text-neutral-600" />
+                </Link>
               )}
-              {post.budget && (
-                <span className={`text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-black/40 backdrop-blur-md border border-white/20 ${budgetColor[post.budget] || 'text-white'}`}>
-                  {post.budget}
-                </span>
-              )}
-            </div>
-            <button type="button" className="w-8 h-8 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-white/80 border border-white/20">
-              <MoreHorizontal size={14} />
             </button>
           </div>
-          <div className="absolute bottom-3 left-3 flex items-center gap-1.5">
-            <MapPin size={12} className="text-teal-300" />
-            <span className="text-xs font-semibold text-white drop-shadow-sm">{post.location}</span>
-          </div>
-          {post.duration && (
-            <div className="absolute bottom-3 right-3">
-              <span className="flex items-center gap-1 text-[10px] font-mono text-white/90 bg-black/40 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/20">
-                <Clock size={10} />
-                {post.duration}
-              </span>
-            </div>
-          )}
-        </div>
+        )}
 
+        {/* Body */}
         <div className="p-4">
+          {/* Title */}
           {post.title && (
-            <h3 className="font-display font-semibold text-gray-900 dark:text-white text-sm mb-1">{post.title}</h3>
+            <h3 className="font-semibold text-neutral-900 dark:text-neutral-100 text-sm mb-1.5 leading-snug">
+              {post.title}
+            </h3>
           )}
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2.5">
-              <img
-                src={post.user?.avatar}
-                alt={post.user?.name}
-                className="w-9 h-9 rounded-full object-cover ring-2 ring-teal-400/40"
-              />
-              <div>
-                <p className="text-sm font-semibold text-gray-900 dark:text-white leading-none">{post.user?.name}</p>
-                <p className="text-[11px] text-gray-400 mt-0.5">{post.timeAgo}</p>
-              </div>
+
+          {/* Author row */}
+          <div className="flex items-center gap-2.5 mb-3">
+            <div className="w-7 h-7 rounded-full bg-neutral-200 dark:bg-neutral-700 overflow-hidden flex-shrink-0">
+              {post.user?.avatar
+                ? <img src={post.user.avatar} alt={post.user?.name} className="w-full h-full object-cover" />
+                : <span className="w-full h-full flex items-center justify-center text-[10px] font-semibold text-neutral-500">
+                    {(post.user?.name || 'U')[0]}
+                  </span>
+              }
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-neutral-800 dark:text-neutral-200 leading-none truncate">
+                {post.user?.name || 'Unknown'}
+              </p>
+              {post.timeAgo && (
+                <p className="text-[10px] text-neutral-400 mt-0.5">{post.timeAgo}</p>
+              )}
             </div>
           </div>
 
-          <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed mb-3 line-clamp-2">{caption}</p>
+          {/* Caption */}
+          {caption && (
+            <p className="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed line-clamp-2 mb-3">
+              {caption}
+            </p>
+          )}
 
+          {/* Tags */}
           {tags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mb-4">
-              {tags.map((tag) => (
-                <span key={tag} className="text-[10px] font-medium text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-500/10 px-2 py-0.5 rounded-full">
-                  {tag}
-                </span>
+            <div className="flex flex-wrap gap-1.5 mb-3">
+              {tags.slice(0, 3).map((tag) => (
+                <span key={tag} className="tag-pill">{tag}</span>
               ))}
             </div>
           )}
 
-          <div className="flex items-center justify-between pt-3 border-t border-gray-100 dark:border-white/8">
-            <div className="flex items-center gap-4">
-              <button type="button" onClick={handleLike} className="flex items-center gap-1.5">
-                <Heart size={17} className={liked ? 'fill-rose-500 text-rose-500' : 'text-gray-400'} />
-                <span className="text-xs font-medium text-gray-400">{likeCount >= 1000 ? `${(likeCount / 1000).toFixed(1)}k` : likeCount}</span>
-              </button>
-              <button type="button" className="flex items-center gap-1.5 text-gray-400">
-                <MessageCircle size={17} />
-                <span className="text-xs font-medium">{post.comments ?? 0}</span>
-              </button>
-              <button type="button" className="text-gray-400">
-                <Share2 size={16} />
-              </button>
-            </div>
+          {/* Actions */}
+          <div className="divider mb-3" />
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={handleLike}
+              className="flex items-center gap-1.5 text-neutral-400 hover:text-brand-500 transition-colors group/like"
+            >
+              <Heart
+                size={16}
+                strokeWidth={2}
+                className={`transition-all duration-150 ${liked ? 'fill-brand-500 text-brand-500 scale-110' : 'group-hover/like:scale-110'}`}
+              />
+              <span className="text-xs font-medium">{formatNum(likeCount)}</span>
+            </button>
 
-            {isSignedIn ? (
-              <button type="button" onClick={handleSave} disabled={saving} className="flex items-center gap-1.5">
-                <Bookmark size={17} className={isSaved || post.isSaved ? 'fill-teal-500 text-teal-500' : 'text-gray-400'} />
-                <span className={`text-xs font-medium ${isSaved || post.isSaved ? 'text-teal-500' : 'text-gray-400'}`}>
-                  {post.saves ?? 0}
-                </span>
+            <button type="button" className="flex items-center gap-1.5 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 transition-colors">
+              <MessageCircle size={16} strokeWidth={2} />
+              <span className="text-xs font-medium">{formatNum(post.comments)}</span>
+            </button>
+
+            <button type="button" className="flex items-center gap-1.5 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 transition-colors ml-auto">
+              <Share2 size={15} strokeWidth={2} />
+            </button>
+
+            {token ? (
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={saving}
+                className={`flex items-center gap-1.5 transition-colors ${saved ? 'text-brand-500' : 'text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300'}`}
+              >
+                <Bookmark size={16} strokeWidth={2} className={saved ? 'fill-brand-500' : ''} />
               </button>
             ) : (
-              <SignInButton mode="modal">
-                <button type="button" className="flex items-center gap-1.5 text-gray-400 hover:text-teal-500">
-                  <Bookmark size={17} />
-                </button>
-              </SignInButton>
+              <Link to="/sign-in" className="text-neutral-400 hover:text-neutral-600 transition-colors">
+                <Bookmark size={16} strokeWidth={2} />
+              </Link>
             )}
           </div>
         </div>

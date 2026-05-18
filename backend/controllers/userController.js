@@ -13,19 +13,19 @@ export const savePost = async (req, res) => {
     return res.status(404).json({ success: false, message: 'Post not found' })
   }
 
-  const existing = await SavedPost.findOne({ clerkId: req.clerkId, post: postId })
+  const existing = await SavedPost.findOne({ userId: req.userId, post: postId })
   if (existing) {
     return res.json({ success: true, message: 'Already saved', saved: true })
   }
 
-  await SavedPost.create({ clerkId: req.clerkId, post: postId })
+  await SavedPost.create({ userId: req.userId, post: postId })
   await Post.findByIdAndUpdate(postId, { $inc: { saves: 1 } })
 
   res.status(201).json({ success: true, message: 'Post saved', saved: true })
 }
 
 export const getSavedPosts = async (req, res) => {
-  const saved = await SavedPost.find({ clerkId: req.clerkId })
+  const saved = await SavedPost.find({ userId: req.userId })
     .populate('post')
     .sort({ createdAt: -1 })
 
@@ -43,7 +43,7 @@ export const removeSavedPost = async (req, res) => {
   const { id } = req.params
 
   const saved = await SavedPost.findOne({
-    clerkId: req.clerkId,
+    userId: req.userId,
     $or: [{ _id: id }, { post: id }],
   })
 
@@ -58,13 +58,17 @@ export const removeSavedPost = async (req, res) => {
 }
 
 export const getMe = async (req, res) => {
-  const postCount = await Post.countDocuments({ authorId: req.clerkId })
-  const savedCount = await SavedPost.countDocuments({ clerkId: req.clerkId })
+  const postCount = await Post.countDocuments({ authorId: req.userId })
+  const savedCount = await SavedPost.countDocuments({ userId: req.userId })
 
   res.json({
     success: true,
     user: {
-      ...req.dbUser.toObject(),
+      id: req.dbUser._id.toString(),
+      name: req.dbUser.name,
+      email: req.dbUser.email,
+      username: req.dbUser.username || req.dbUser.email.split('@')[0],
+      avatar: req.dbUser.avatar,
       postCount,
       savedCount,
     },
