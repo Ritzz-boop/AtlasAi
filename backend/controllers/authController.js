@@ -1,10 +1,14 @@
 import jwt from 'jsonwebtoken'
 import User from '../models/User.js'
 
-const signToken = (userId) =>
-  jwt.sign({ id: userId }, process.env.JWT_SECRET, {
+const signToken = (userId) => {
+  if (!process.env.JWT_SECRET) {
+    throw new Error('JWT_SECRET is not configured')
+  }
+  return jwt.sign({ id: userId }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRES_IN || '7d',
   })
+}
 
 const formatUser = (user) => ({
   id: user._id.toString(),
@@ -14,10 +18,14 @@ const formatUser = (user) => ({
   avatar: user.avatar || '',
 })
 
-export const register = async (req, res) => {
-  const { name, email, password } = req.body
+const normalizeEmail = (email) => email?.toLowerCase().trim()
 
-  if (!name?.trim() || !email?.trim() || !password) {
+export const register = async (req, res) => {
+  const name = req.body.name?.trim()
+  const email = normalizeEmail(req.body.email)
+  const password = req.body.password?.trim()
+
+  if (!name || !email || !password) {
     return res.status(400).json({ success: false, message: 'Name, email, and password are required' })
   }
 
@@ -25,14 +33,14 @@ export const register = async (req, res) => {
     return res.status(400).json({ success: false, message: 'Password must be at least 6 characters' })
   }
 
-  const exists = await User.findOne({ email: email.toLowerCase() })
+  const exists = await User.findOne({ email })
   if (exists) {
-    return res.status(400).json({ success: false, message: 'Email already registered' })
+    return res.status(400).json({ success: false, message: 'Email already registered — try signing in' })
   }
 
   const user = await User.create({
-    name: name.trim(),
-    email: email.toLowerCase().trim(),
+    name,
+    email,
     password,
     username: email.split('@')[0],
   })
@@ -47,19 +55,35 @@ export const register = async (req, res) => {
 }
 
 export const login = async (req, res) => {
-  const { email, password } = req.body
+  const email = normalizeEmail(req.body.email)
+  const password = req.body.password?.trim()
 
-  if (!email?.trim() || !password) {
+  if (!email || !password) {
     return res.status(400).json({ success: false, message: 'Email and password are required' })
   }
 
-  const user = await User.findOne({ email: email.toLowerCase().trim() }).select('+password')
-  if (!user || !(await user.comparePassword(password))) {
-    return res.status(401).json({ success: false, message: 'Invalid email or password' })
+  const user = await User.findOne({ email }).select('+password')
+
+  if (!user) {
+    return res.status(401).json({
+      success: false,
+      message: 'No account with this email. Please sign up first.',
+    })
+  }
+
+  if (!user.password) {
+    return res.status(401).json({
+      success: false,
+      message: 'This account has no password. Please sign up again with the same email.',
+    })
+  }
+
+  const valid = await user.comparePassword(password)
+  if (!valid) {
+    return res.status(401).json({ success: false, message: 'Wrong password. Try again or sign up.' })
   }
 
   const token = signToken(user._id)
-  user.password = undefined
 
   res.json({
     success: true,

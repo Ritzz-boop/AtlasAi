@@ -20,5 +20,9 @@ export const connectDB = async () => {
   await mongoose.connect(uri, {
     serverSelectionTimeoutMS: 15000,
   })
+
+  const { cleanupLegacyClerkSchema } = await import('../utils/cleanupLegacyIndexes.js')
+  await cleanupLegacyClerkSchema()
+
   console.log('MongoDB connected')
 }
