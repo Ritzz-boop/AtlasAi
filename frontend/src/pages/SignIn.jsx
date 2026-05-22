@@ -23,7 +23,10 @@ export default function SignInPage() {
       await login(email, password)
       navigate(from, { replace: true })
     } catch (err) {
-      setError(err.response?.data?.message || 'Invalid email or password')
+      setError(
+        err.response?.data?.message ||
+          (err.code === 'ERR_NETWORK' ? 'Cannot reach server. Start backend on port 5001.' : 'Sign in failed')
+      )
     } finally {
       setLoading(false)
     }

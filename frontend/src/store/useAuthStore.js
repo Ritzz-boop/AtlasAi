@@ -38,7 +38,10 @@ export const useAuthStore = create((set, get) => ({
   },
 
   login: async (email, password) => {
-    const { data } = await authApi.login({ email, password })
+    const { data } = await authApi.login({
+      email: email.trim(),
+      password: password.trim(),
+    })
     localStorage.setItem(TOKEN_KEY, data.token)
     localStorage.setItem(USER_KEY, JSON.stringify(data.user))
     set({ token: data.token, user: data.user })
@@ -46,7 +49,11 @@ export const useAuthStore = create((set, get) => ({
   },
 
   register: async (name, email, password) => {
-    const { data } = await authApi.register({ name, email, password })
+    const { data } = await authApi.register({
+      name: name.trim(),
+      email: email.trim(),
+      password: password.trim(),
+    })
     localStorage.setItem(TOKEN_KEY, data.token)
     localStorage.setItem(USER_KEY, JSON.stringify(data.user))
     set({ token: data.token, user: data.user })
